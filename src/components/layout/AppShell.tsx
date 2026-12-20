@@ -1,4 +1,4 @@
-import { Link, useParams } from "@tanstack/react-router";
+import { Link, useParams, useRouter } from "@tanstack/react-router";
 import {
   ArrowLeft,
   ArrowRight,
@@ -14,12 +14,14 @@ import {
   Sun,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
 import type { ReactNode } from "react";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { useAppStore } from "@/lib/app-store";
+import { authClient } from "@/lib/auth-client";
 import { flattenLessons } from "@/lib/course-types";
 import { LessonPanelContext, type LessonPanel } from "@/lib/lesson-panel";
 import { useTheme } from "@/lib/theme";
@@ -38,8 +40,9 @@ const adminNav = [
 const SIDEBAR_KEY = "sarathi-sidebar";
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { role, setRole, courses, enrollments, progressFor } = useAppStore();
+  const { user, role, courses, enrollments, progressFor } = useAppStore();
   const { theme, toggle } = useTheme();
+  const router = useRouter();
   const params = useParams({ strict: false }) as { courseId?: string; lessonId?: string };
   const [open, setOpen] = useState(true);
   const [panel, setPanel] = useState<LessonPanel | null>(null);
@@ -306,36 +309,42 @@ export function AppShell({ children }: { children: ReactNode }) {
             )}
           </div>
 
-          <div className="space-y-2 border-t border-sidebar-border p-3">
-            <div className="flex rounded-lg border border-sidebar-border bg-background/60 p-0.5">
-              {(["student", "admin"] as const).map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  onClick={() => setRole(r)}
-                  className={cn(
-                    "flex-1 rounded-md px-3 py-1.5 text-xs font-medium capitalize transition-colors",
-                    role === r
-                      ? "bg-background text-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {r}
-                </button>
-              ))}
-            </div>
+          <div className="space-y-3 border-t border-sidebar-border p-3">
             <div className="flex items-center gap-2">
               <Avatar className="size-8">
-                <AvatarFallback className="bg-secondary text-xs font-semibold">AC</AvatarFallback>
+                <AvatarFallback className="bg-secondary text-xs font-semibold">
+                  {user.name.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase()}
+                </AvatarFallback>
               </Avatar>
               <div className="min-w-0 flex-1 leading-tight">
-                <p className="truncate text-sm font-medium">Abishek C.</p>
-                <p className="truncate text-xs text-muted-foreground">Demo account · local</p>
+                <p className="truncate text-sm font-medium">{user.name}</p>
+                <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+                <p className="text-[10px] font-medium uppercase tracking-wide text-primary">{role}</p>
               </div>
               <Button variant="ghost" size="icon" onClick={toggle} aria-label="Toggle dark mode">
                 {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
               </Button>
             </div>
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full"
+              onClick={async () => {
+                try {
+                  const result = await authClient.signOut();
+                  if (result.error) {
+                    toast.error(result.error.message || "Could not sign out. Please try again.");
+                    return;
+                  }
+                  await router.invalidate();
+                  window.location.assign("/login");
+                } catch {
+                  toast.error("Could not sign out. Check your connection and try again.");
+                }
+              }}
+            >
+              Sign out
+            </Button>
           </div>
         </aside>
 

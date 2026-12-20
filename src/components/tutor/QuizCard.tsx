@@ -1,5 +1,5 @@
 import { CheckCircle2, XCircle } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { CodeBlock } from "@/components/tutor/CodeBlock";
 import { RichInline } from "@/components/tutor/Rich";
@@ -10,18 +10,31 @@ import { cn } from "@/lib/utils";
 export function QuizCard({
   question,
   onAnswer,
+  savedAttempt,
 }: {
   question: QuizQuestion;
-  onAnswer?: (correct: boolean) => void;
+  onAnswer?: (correct: boolean, selectedIndex: number) => void;
+  savedAttempt?: { correct: boolean; selectedIndex?: number; at: number };
 }) {
-  const [selected, setSelected] = useState<number | null>(null);
-  const [submitted, setSubmitted] = useState(false);
-  const correct = submitted && selected === question.answerIndex;
+  const [selected, setSelected] = useState<number | null>(
+    savedAttempt && typeof savedAttempt.selectedIndex === "number" && savedAttempt.selectedIndex >= 0
+      ? savedAttempt.selectedIndex
+      : null,
+  );
+  const [submitted, setSubmitted] = useState(!!savedAttempt);
+
+  useEffect(() => {
+    setSelected(savedAttempt && typeof savedAttempt.selectedIndex === "number" && savedAttempt.selectedIndex >= 0
+      ? savedAttempt.selectedIndex
+      : null);
+    setSubmitted(!!savedAttempt);
+  }, [question.id, savedAttempt?.at, savedAttempt?.selectedIndex]);
+  const correct = submitted && (savedAttempt ? savedAttempt.correct : selected === question.answerIndex);
 
   const submit = () => {
     if (selected === null) return;
     setSubmitted(true);
-    onAnswer?.(selected === question.answerIndex);
+    onAnswer?.(selected === question.answerIndex, selected);
   };
 
   return (

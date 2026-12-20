@@ -19,6 +19,7 @@ import {
   type TutorRequest,
 } from "@/lib/tutor-blocks";
 import type { TeachingStyle } from "@/lib/course-types";
+import { auth } from "@/lib/auth";
 
 // Override with a GROQ_MODEL env var if you want a different model; this is
 // the current recommended Groq-hosted default. GPT-OSS models are reasoning
@@ -256,6 +257,11 @@ export const Route = createFileRoute("/api/tutor")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        const session = await auth.api.getSession({ headers: request.headers });
+        if (!session) {
+          return Response.json({ error: "Authentication required" }, { status: 401 });
+        }
+
         let body: TutorRequest;
         try {
           body = (await request.json()) as TutorRequest;

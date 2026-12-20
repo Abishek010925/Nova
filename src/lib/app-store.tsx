@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { ReactNode } from "react";
 
 import type { Course, ExplainLevel } from "./course-types";
-import { DEFAULT_LEVEL, countLessons, flattenLessons } from "./course-types";
+import { DEFAULT_LEVEL, countLessons } from "./course-types";
 import { seedCourses } from "./seed-courses";
 
 export type Role = "student" | "admin";
@@ -11,6 +11,8 @@ export type QuizAttempt = {
   questionId: string;
   correct: boolean;
   at: number;
+  /** Selected option index; optional for attempts created by older Nova versions. */
+  selectedIndex?: number;
 };
 
 export type Enrollment = {
@@ -24,56 +26,26 @@ export type Enrollment = {
 };
 
 type PersistedState = {
-  role: Role;
   /** The student's chosen explanation level (easy = Class 10, normal = undergrad, pro = graduate). */
   level?: ExplainLevel;
   courses: Course[];
   enrollments: Enrollment[];
 };
 
-const STORAGE_KEY = "sarathi-state-v1";
-
-function demoState(): PersistedState {
-  const ds = seedCourses[0]!;
-  const py = seedCourses[1]!;
-  const dsLessons = flattenLessons(ds);
-  const pyLessons = flattenLessons(py);
+function initialState(): PersistedState {
   return {
-    role: "student",
     courses: seedCourses,
-    enrollments: [
-      {
-        courseId: ds.id,
-        enrolledAt: Date.now() - 1000 * 60 * 60 * 24 * 9,
-        completedLessons: [dsLessons[0]!.lessonId],
-        masteredConcepts: ["Bounded context", "Data ownership", "Idempotency key"],
-        lastLessonId: dsLessons[1]!.lessonId,
-        lastActiveAt: Date.now() - 1000 * 60 * 60 * 20,
-        attempts: [
-          { questionId: "ds-m1-l1-q1", correct: true, at: Date.now() - 86400000 },
-          { questionId: "ds-m1-l2-q1", correct: false, at: Date.now() - 72000000 },
-        ],
-      },
-      {
-        courseId: py.id,
-        enrolledAt: Date.now() - 1000 * 60 * 60 * 24 * 3,
-        completedLessons: [pyLessons[0]!.lessonId, pyLessons[1]!.lessonId],
-        masteredConcepts: ["Big-O", "Hash lookup", "Recurrence", "lru_cache"],
-        lastLessonId: pyLessons[2]!.lessonId,
-        lastActiveAt: Date.now() - 1000 * 60 * 60 * 3,
-        attempts: [
-          { questionId: "py-m1-l1-q1", correct: true, at: Date.now() - 200000000 },
-          { questionId: "py-m2-l1-q1", correct: true, at: Date.now() - 100000000 },
-        ],
-      },
-    ],
+    // New accounts start with a clean learning record instead of shared demo progress.
+    enrollments: [],
   };
 }
 
+export type StoreUser = { id: string; name: string; email: string };
+
 type StoreValue = {
   hydrated: boolean;
+  user: StoreUser;
   role: Role;
-  setRole: (role: Role) => void;
   level: ExplainLevel;
   /** True once the student has picked a level themselves (otherwise the course default applies). */
   levelSet: boolean;
@@ -87,42 +59,101 @@ type StoreValue = {
   enrollmentFor: (courseId: string) => Enrollment | undefined;
   completeLesson: (courseId: string, lessonId: string, concepts: string[]) => void;
   touchLesson: (courseId: string, lessonId: string) => void;
-  recordAttempt: (courseId: string, questionId: string, correct: boolean) => void;
+  recordAttempt: (courseId: string, questionId: string, correct: boolean, selectedIndex: number) => void;
   progressFor: (courseId: string) => number;
   quizAverage: (courseId?: string) => number | null;
 };
 
 const StoreContext = createContext<StoreValue | null>(null);
 
-export function AppStoreProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<PersistedState>(() => demoState());
+export function AppStoreProvider({
+  children,
+  user,
+  role,
+}: {
+  children: ReactNode;
+  user: StoreUser;
+  role: Role;
+}) {
+  const storageKey = `nova-state-v2:${user.id}`;
+  const [state, setState] = useState<PersistedState>(() => initialState());
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as PersistedState;
-        if (parsed && Array.isArray(parsed.courses) && parsed.courses.length > 0) {
-          setState(parsed);
+    let active = true;
+    const hydrate = async () => {
+      let localState: PersistedState | null = null;
+      try {
+        const raw = window.localStorage.getItem(storageKey);
+        if (raw) {
+          const parsed = JSON.parse(raw) as PersistedState;
+          if (parsed && Array.isArray(parsed.courses) && Array.isArray(parsed.enrollments)) {
+            localState = {
+              ...(parsed.level ? { level: parsed.level } : {}),
+              courses: parsed.courses,
+              enrollments: parsed.enrollments,
+            };
+            if (active) setState(localState);
+          }
         }
+      } catch {
+        // Ignore corrupt local browser state and continue with the server copy.
       }
-    } catch {
-      // ignore corrupt storage
-    }
-    setHydrated(true);
-  }, []);
+
+      try {
+        const response = await fetch("/api/quiz-attempts", { credentials: "include" });
+        if (response.ok) {
+          const payload = (await response.json()) as {
+            attempts?: Array<{ courseId: string; questionId: string; correct: boolean; at: number; selectedIndex: number }>;
+          };
+          if (active && Array.isArray(payload.attempts)) {
+            setState((current) => {
+              const base = localState ?? current;
+              const enrollments = base.enrollments.map((item) => ({ ...item, attempts: [...item.attempts] }));
+              for (const attempt of payload.attempts ?? []) {
+                let enrollment = enrollments.find((item) => item.courseId === attempt.courseId);
+                if (!enrollment) {
+                  enrollment = {
+                    courseId: attempt.courseId,
+                    enrolledAt: attempt.at,
+                    completedLessons: [],
+                    masteredConcepts: [],
+                    lastActiveAt: attempt.at,
+                    attempts: [],
+                  };
+                  enrollments.push(enrollment);
+                }
+                const existing = enrollment.attempts.find((item) => item.questionId === attempt.questionId);
+                if (!existing || attempt.at <= existing.at) {
+                  enrollment.attempts = [
+                    ...enrollment.attempts.filter((item) => item.questionId !== attempt.questionId),
+                    { questionId: attempt.questionId, correct: attempt.correct, at: attempt.at, selectedIndex: attempt.selectedIndex },
+                  ];
+                }
+              }
+              return { ...base, enrollments };
+            });
+          }
+        }
+      } catch (error) {
+        console.warn("[nova] Could not load server quiz attempts; using local progress.", error);
+      } finally {
+        if (active) setHydrated(true);
+      }
+    };
+    void hydrate();
+    return () => { active = false; };
+  }, [storageKey]);
 
   useEffect(() => {
     if (!hydrated) return;
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      window.localStorage.setItem(storageKey, JSON.stringify(state));
     } catch {
       // storage full or unavailable
     }
-  }, [state, hydrated]);
+  }, [state, hydrated, storageKey]);
 
-  const setRole = useCallback((role: Role) => setState((s) => ({ ...s, role })), []);
   const setLevel = useCallback((level: ExplainLevel) => setState((s) => ({ ...s, level })), []);
 
   const addCourse = useCallback((course: Course) => {
@@ -210,8 +241,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
 
     return {
       hydrated,
-      role: state.role,
-      setRole,
+      user,
+      role,
       level: state.level ?? DEFAULT_LEVEL,
       levelSet: !!state.level,
       setLevel,
@@ -240,17 +271,30 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
             : [...e.completedLessons, lessonId],
           masteredConcepts: Array.from(new Set([...e.masteredConcepts, ...concepts])),
         })),
-      recordAttempt: (courseId, questionId, correct) =>
-        mutateEnrollment(courseId, (e) => ({
-          ...e,
-          lastActiveAt: Date.now(),
-          attempts: [
-            ...e.attempts.filter((a) => a.questionId !== questionId),
-            { questionId, correct, at: Date.now() },
-          ],
-        })),
+      recordAttempt: (courseId, questionId, correct, selectedIndex) => {
+        const at = Date.now();
+        mutateEnrollment(courseId, (e) => {
+          const existing = e.attempts.find((attempt) => attempt.questionId === questionId);
+          if (existing) return e;
+          return {
+            ...e,
+            lastActiveAt: at,
+            attempts: [...e.attempts, { questionId, correct, at, selectedIndex }],
+          };
+        });
+        void fetch("/api/quiz-attempts", {
+          method: "POST",
+          credentials: "include",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ courseId, questionId, correct, selectedIndex, at }),
+        }).then((response) => {
+          if (!response.ok) throw new Error(`Quiz attempt save failed (${response.status})`);
+        }).catch((error: unknown) => {
+          console.error("[nova] Quiz attempt could not be saved to PostgreSQL:", error);
+        });
+      },
     };
-  }, [state, hydrated, setRole, setLevel, addCourse, deleteCourse, updateCourse, enroll, mutateEnrollment]);
+  }, [state, hydrated, user, role, setLevel, addCourse, deleteCourse, updateCourse, enroll, mutateEnrollment]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

@@ -12,12 +12,14 @@ const Mermaid = lazy(() => import("@/components/tutor/Mermaid"));
 export function TutorBlockView({
   block,
   onAnswer,
+  savedAttempt,
   onCheckin,
   checkinResult,
   checkinBusy,
 }: {
   block: TutorBlock;
-  onAnswer?: ((questionId: string, correct: boolean) => void) | undefined;
+  onAnswer?: ((questionId: string, correct: boolean, selectedIndex: number) => void) | undefined;
+  savedAttempt?: { correct: boolean; selectedIndex?: number; at: number };
   onCheckin?: ((text: string) => void) | undefined;
   checkinResult?: { correct: boolean } | null | undefined;
   checkinBusy?: boolean | undefined;
@@ -60,7 +62,8 @@ export function TutorBlockView({
   return (
     <QuizCard
       question={block.question}
-      onAnswer={(correct) => onAnswer?.(block.question.id, correct)}
+      savedAttempt={savedAttempt}
+      onAnswer={(correct, selectedIndex) => onAnswer?.(block.question.id, correct, selectedIndex)}
     />
   );
 }

@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { groqJson, groqModel, hasGroqKey } from "@/lib/groq";
+import { auth } from "@/lib/auth";
 
 /**
  * Course generation from an uploaded document (text already extracted in the browser).
@@ -196,6 +197,14 @@ export const Route = createFileRoute("/api/course-gen")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        const session = await auth.api.getSession({ headers: request.headers });
+        if (!session) {
+          return Response.json({ ok: false, reason: "Authentication required" }, { status: 401 });
+        }
+        if (session.user.role !== "admin") {
+          return Response.json({ ok: false, reason: "Administrator access required" }, { status: 403 });
+        }
+
         let body: Record<string, unknown>;
         try {
           body = (await request.json()) as Record<string, unknown>;

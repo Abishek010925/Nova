@@ -15,6 +15,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { Toaster } from "@/components/ui/sonner";
 import { AppStoreProvider } from "@/lib/app-store";
 import { ThemeProvider } from "@/lib/theme";
+import { getSessionUser } from "@/lib/auth.functions";
 
 function NotFoundComponent() {
   return (
@@ -77,6 +78,8 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  beforeLoad: async () => ({ authUser: await getSessionUser() }),
+  headers: () => ({ "Cache-Control": "private, no-store" }),
   head: () => ({
     meta: [
       { charSet: "utf-8" },
@@ -130,18 +133,29 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function RootComponent() {
-  const { queryClient } = Route.useRouteContext();
+  const { queryClient, authUser } = Route.useRouteContext();
 
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
-        <AppStoreProvider>
-          <AppShell>
-            {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+        {authUser ? (
+          <AppStoreProvider
+            key={authUser.id}
+            user={{ id: authUser.id, name: authUser.name, email: authUser.email }}
+            role={authUser.role}
+          >
+            <AppShell>
+              {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+              <Outlet />
+            </AppShell>
+            <Toaster />
+          </AppStoreProvider>
+        ) : (
+          <>
             <Outlet />
-          </AppShell>
-          <Toaster />
-        </AppStoreProvider>
+            <Toaster />
+          </>
+        )}
       </ThemeProvider>
     </QueryClientProvider>
   );

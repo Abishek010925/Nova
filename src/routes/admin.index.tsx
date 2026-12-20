@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { PenLine, Trash2, Users, Wand2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -21,6 +21,11 @@ import { useAppStore } from "@/lib/app-store";
 import { countLessons } from "@/lib/course-types";
 
 export const Route = createFileRoute("/admin/")({
+  beforeLoad: ({ context }) => {
+    const user = context.authUser;
+    if (!user) throw redirect({ to: "/login" });
+    if (user.role !== "admin") throw redirect({ to: "/" });
+  },
   head: () => ({
     meta: [
       { title: "Course studio — Sarathi AI Tutor" },

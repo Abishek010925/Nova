@@ -1,4 +1,4 @@
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound, redirect } from "@tanstack/react-router";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -28,6 +28,11 @@ import {
 } from "@/lib/course-types";
 
 export const Route = createFileRoute("/admin/courses/$courseId")({
+  beforeLoad: ({ context }) => {
+    const user = context.authUser;
+    if (!user) throw redirect({ to: "/login" });
+    if (user.role !== "admin") throw redirect({ to: "/" });
+  },
   head: () => ({
     meta: [
       { title: "Outline builder — Sarathi AI Tutor" },

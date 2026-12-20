@@ -3,8 +3,10 @@
 Build "Sarathi AI Tutor", an interactive full-stack AI-tutored course platform.
 
 Key Deliverables for the initial build:
-1. Navigation & Role Switcher:
-   - Header with student & admin mode toggle (or role-based access with demo switcher for immediate testing), notifications, and user profile.
+1. Authentication & Role-Based Access:
+   - Email/password signup and login backed by Better Auth and PostgreSQL.
+   - Public signups receive the student role; administrators are provisioned from a trusted CLI.
+   - Student and admin routes and sensitive AI API endpoints enforce authorization on the server.
 2. Seed Data / Sample Courses:
    - Seed at least 2 structured, rich demo courses:
      a) "Distributed Systems & Microservices" (Modules: Architecture & Message Queues, Consensus & Raft, Caching & Data Consistency)
@@ -43,14 +45,19 @@ Continue developing this project as per your imagination.
 - **Full ownership**: this code is yours. Clone it and change as per your desire.
 ## Development
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+Prefer working locally? This repository includes a Bun lockfile. Install Node.js 22+ and Bun, then run:
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+git clone https://github.com/abishek-c367/Nova.git
+cd Nova
+bun install
+cp .env.example .env
+# Fill in DATABASE_URL, BETTER_AUTH_SECRET, and BETTER_AUTH_URL
+bunx auth migrate --config ./src/lib/auth.ts
+bun run dev
 ```
+
+See [AUTH_SETUP.md](./AUTH_SETUP.md) for the Supabase PostgreSQL setup, first admin account, and verification steps.
 
 ## Documents → courses
 
@@ -61,7 +68,14 @@ outline and finishes each lesson using `GROQ_API_KEY` (model: `GROQ_MODEL`, defa
 (image-only) PDFs need OCR first. Students pick Easy (Class 10) / Normal (Undergrad) / Pro
 (Graduate) in the chat bar; maths renders through KaTeX.
 
-Tutor conversations are saved in the current browser's IndexedDB per course lesson, so students
-can return to the same browser and continue later. Archived chat is shown in the UI but is not
-sent back to the AI; tutor requests use the lesson's saved objectives, concepts, and source excerpt
-as course notes. Conversations are not synced across browsers or devices.
+Tutor conversations are saved in the current browser's IndexedDB per account, course, and lesson,
+so separate accounts on the same browser do not share chat history. Archived chat is shown in the UI
+but is not sent back to the AI; tutor requests use the lesson's saved objectives, concepts, and source
+excerpt as course notes. Conversations are not synced across browsers or devices yet.
+
+## Authentication status
+
+Authentication accounts and sessions are stored in PostgreSQL. For this first authentication milestone,
+courses, enrollments, and learning progress are still stored in account-scoped browser localStorage.
+They are not yet synced across devices or shared between an admin's and students' browsers. Moving
+those records into PostgreSQL is the next data-persistence milestone.

@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { AlertTriangle, CheckCircle2, FileText, Loader2, Sparkles, UploadCloud } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -26,6 +26,11 @@ import {
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin/ingest")({
+  beforeLoad: ({ context }) => {
+    const user = context.authUser;
+    if (!user) throw redirect({ to: "/login" });
+    if (user.role !== "admin") throw redirect({ to: "/" });
+  },
   head: () => ({
     meta: [
       { title: "Create a course from a document — Sarathi AI Tutor" },

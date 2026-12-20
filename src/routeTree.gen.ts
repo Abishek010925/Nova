@@ -11,11 +11,15 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as CatalogRouteImport } from './routes/catalog'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as SignupRouteImport } from './routes/signup'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminIngestRouteImport } from './routes/admin.ingest'
 import { Route as ApiCourseGenRouteImport } from './routes/api/course-gen'
+import { Route as ApiQuizAttemptsRouteImport } from './routes/api/quiz-attempts'
 import { Route as ApiTutorRouteImport } from './routes/api/tutor'
 import { Route as AdminCoursesCourseIdRouteImport } from './routes/admin.courses.$courseId'
+import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as LearnCourseIdLessonIdRouteImport } from './routes/learn.$courseId.$lessonId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -26,6 +30,16 @@ const IndexRoute = IndexRouteImport.update({
 const CatalogRoute = CatalogRouteImport.update({
   id: '/catalog',
   path: '/catalog',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignupRoute = SignupRouteImport.update({
+  id: '/signup',
+  path: '/signup',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
@@ -43,6 +57,11 @@ const ApiCourseGenRoute = ApiCourseGenRouteImport.update({
   path: '/api/course-gen',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiQuizAttemptsRoute = ApiQuizAttemptsRouteImport.update({
+  id: '/api/quiz-attempts',
+  path: '/api/quiz-attempts',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiTutorRoute = ApiTutorRouteImport.update({
   id: '/api/tutor',
   path: '/api/tutor',
@@ -51,6 +70,11 @@ const ApiTutorRoute = ApiTutorRouteImport.update({
 const AdminCoursesCourseIdRoute = AdminCoursesCourseIdRouteImport.update({
   id: '/admin/courses/$courseId',
   path: '/admin/courses/$courseId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
+  id: '/api/auth/$',
+  path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LearnCourseIdLessonIdRoute = LearnCourseIdLessonIdRouteImport.update({
@@ -62,32 +86,44 @@ const LearnCourseIdLessonIdRoute = LearnCourseIdLessonIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/catalog': typeof CatalogRoute
+  '/login': typeof LoginRoute
+  '/signup': typeof SignupRoute
   '/admin/ingest': typeof AdminIngestRoute
   '/api/course-gen': typeof ApiCourseGenRoute
+  '/api/quiz-attempts': typeof ApiQuizAttemptsRoute
   '/api/tutor': typeof ApiTutorRoute
   '/admin/': typeof AdminIndexRoute
   '/admin/courses/$courseId': typeof AdminCoursesCourseIdRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
   '/learn/$courseId/$lessonId': typeof LearnCourseIdLessonIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/catalog': typeof CatalogRoute
+  '/login': typeof LoginRoute
+  '/signup': typeof SignupRoute
   '/admin/ingest': typeof AdminIngestRoute
   '/api/course-gen': typeof ApiCourseGenRoute
+  '/api/quiz-attempts': typeof ApiQuizAttemptsRoute
   '/api/tutor': typeof ApiTutorRoute
   '/admin': typeof AdminIndexRoute
   '/admin/courses/$courseId': typeof AdminCoursesCourseIdRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
   '/learn/$courseId/$lessonId': typeof LearnCourseIdLessonIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/catalog': typeof CatalogRoute
+  '/login': typeof LoginRoute
+  '/signup': typeof SignupRoute
   '/admin/ingest': typeof AdminIngestRoute
   '/api/course-gen': typeof ApiCourseGenRoute
+  '/api/quiz-attempts': typeof ApiQuizAttemptsRoute
   '/api/tutor': typeof ApiTutorRoute
   '/admin/': typeof AdminIndexRoute
   '/admin/courses/$courseId': typeof AdminCoursesCourseIdRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
   '/learn/$courseId/$lessonId': typeof LearnCourseIdLessonIdRoute
 }
 export interface FileRouteTypes {
@@ -95,42 +131,58 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/catalog'
+    | '/login'
+    | '/signup'
     | '/admin/ingest'
     | '/api/course-gen'
+    | '/api/quiz-attempts'
     | '/api/tutor'
     | '/admin/'
     | '/admin/courses/$courseId'
+    | '/api/auth/$'
     | '/learn/$courseId/$lessonId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/catalog'
+    | '/login'
+    | '/signup'
     | '/admin/ingest'
     | '/api/course-gen'
+    | '/api/quiz-attempts'
     | '/api/tutor'
     | '/admin'
     | '/admin/courses/$courseId'
+    | '/api/auth/$'
     | '/learn/$courseId/$lessonId'
   id:
     | '__root__'
     | '/'
     | '/catalog'
+    | '/login'
+    | '/signup'
     | '/admin/ingest'
     | '/api/course-gen'
+    | '/api/quiz-attempts'
     | '/api/tutor'
     | '/admin/'
     | '/admin/courses/$courseId'
+    | '/api/auth/$'
     | '/learn/$courseId/$lessonId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   CatalogRoute: typeof CatalogRoute
+  LoginRoute: typeof LoginRoute
+  SignupRoute: typeof SignupRoute
   AdminIngestRoute: typeof AdminIngestRoute
   ApiCourseGenRoute: typeof ApiCourseGenRoute
+  ApiQuizAttemptsRoute: typeof ApiQuizAttemptsRoute
   ApiTutorRoute: typeof ApiTutorRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminCoursesCourseIdRoute: typeof AdminCoursesCourseIdRoute
+  ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   LearnCourseIdLessonIdRoute: typeof LearnCourseIdLessonIdRoute
 }
 
@@ -148,6 +200,20 @@ declare module '@tanstack/react-router' {
       path: '/catalog'
       fullPath: '/catalog'
       preLoaderRoute: typeof CatalogRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/signup': {
+      id: '/signup'
+      path: '/signup'
+      fullPath: '/signup'
+      preLoaderRoute: typeof SignupRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/': {
@@ -171,6 +237,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCourseGenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/quiz-attempts': {
+      id: '/api/quiz-attempts'
+      path: '/api/quiz-attempts'
+      fullPath: '/api/quiz-attempts'
+      preLoaderRoute: typeof ApiQuizAttemptsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/tutor': {
       id: '/api/tutor'
       path: '/api/tutor'
@@ -183,6 +256,13 @@ declare module '@tanstack/react-router' {
       path: '/admin/courses/$courseId'
       fullPath: '/admin/courses/$courseId'
       preLoaderRoute: typeof AdminCoursesCourseIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/$': {
+      id: '/api/auth/$'
+      path: '/api/auth/$'
+      fullPath: '/api/auth/$'
+      preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/learn/$courseId/$lessonId': {
@@ -198,11 +278,15 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CatalogRoute: CatalogRoute,
+  LoginRoute: LoginRoute,
+  SignupRoute: SignupRoute,
   AdminIngestRoute: AdminIngestRoute,
   ApiCourseGenRoute: ApiCourseGenRoute,
+  ApiQuizAttemptsRoute: ApiQuizAttemptsRoute,
   ApiTutorRoute: ApiTutorRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminCoursesCourseIdRoute: AdminCoursesCourseIdRoute,
+  ApiAuthSplatRoute: ApiAuthSplatRoute,
   LearnCourseIdLessonIdRoute: LearnCourseIdLessonIdRoute,
 }
 export const routeTree = rootRouteImport

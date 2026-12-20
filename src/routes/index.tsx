@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { ArrowRight, Clock, Compass, Sparkles, Target } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -9,6 +9,11 @@ import { useAppStore } from "@/lib/app-store";
 import { countLessons, flattenLessons } from "@/lib/course-types";
 
 export const Route = createFileRoute("/")({
+  beforeLoad: ({ context }) => {
+    const user = context.authUser;
+    if (!user) throw redirect({ to: "/login" });
+    if (user.role === "admin") throw redirect({ to: "/admin" });
+  },
   head: () => ({
     meta: [
       { title: "Your learning dashboard — Sarathi AI Tutor" },

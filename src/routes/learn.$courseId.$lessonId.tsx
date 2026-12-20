@@ -1,4 +1,4 @@
-import { createFileRoute, notFound, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, notFound, redirect, useNavigate } from "@tanstack/react-router";
 import { ArrowUp, Check, Cpu, Loader2, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -13,6 +13,11 @@ import { useTutorSession } from "@/lib/use-tutor-session";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/learn/$courseId/$lessonId")({
+  beforeLoad: ({ context }) => {
+    const user = context.authUser;
+    if (!user) throw redirect({ to: "/login" });
+    if (user.role === "admin") throw redirect({ to: "/admin" });
+  },
   head: () => ({
     meta: [
       { title: "Tutor workspace — Sarathi AI Tutor" },
@@ -76,6 +81,7 @@ function TutorWorkspace() {
   const { courseId, lessonId } = Route.useParams();
   const navigate = useNavigate();
   const {
+    user,
     courses,
     hydrated,
     enrollmentFor,
@@ -113,9 +119,8 @@ function TutorWorkspace() {
     teachConcept,
     askQuestion,
     submitCheckin,
-  } = useTutorSession(`${courseId}/${lessonId}`);
+  } = useTutorSession(`${user.id}/${courseId}/${lessonId}`);
   const [question, setQuestion] = useState("");
-  const [answered, setAnswered] = useState<Record<string, boolean>>({});
   const streamEnd = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const started = useRef(false);
@@ -127,7 +132,6 @@ function TutorWorkspace() {
     if (!enrollmentFor(course.id)) enroll(course.id);
     touchLesson(course.id, current.lessonId);
     started.current = false;
-    setAnswered({});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [courseId, lessonId, hydrated]);
 
@@ -193,8 +197,10 @@ function TutorWorkspace() {
 
   const lesson = current.lesson;
   const next = index < lessons.length - 1 ? lessons[index + 1] : undefined;
-  const answeredList = Object.values(answered);
-  const quizPassed = answeredList.some(Boolean);
+  const currentAttempts = enrollmentFor(course.id)?.attempts ?? [];
+  const quizPassed = lesson.quiz.some((quizQuestion) =>
+    currentAttempts.some((attempt) => attempt.questionId === quizQuestion.id && attempt.correct),
+  );
 
   const baseRequest = {
     courseTitle: course.title,
@@ -206,9 +212,8 @@ function TutorWorkspace() {
 
   const requiresQuiz = course.teaching.enforceQuizzes && lesson.quiz.length > 0;
 
-  const onAnswer = (questionId: string, correct: boolean) => {
-    setAnswered((a) => ({ ...a, [questionId]: correct }));
-    recordAttempt(course.id, questionId, correct);
+  const onAnswer = (questionId: string, correct: boolean, selectedIndex: number) => {
+    recordAttempt(course.id, questionId, correct, selectedIndex);
     toast[correct ? "success" : "error"](correct ? "Correct — nice." : "Review the explanation.");
   };
 
@@ -315,6 +320,11 @@ function TutorWorkspace() {
                             key={block.id}
                             block={block}
                             onAnswer={onAnswer}
+                            savedAttempt={
+                              block.kind === "quiz"
+                                ? currentAttempts.find((attempt) => attempt.questionId === block.question.id)
+                                : undefined
+                            }
                             onCheckin={
                               block.kind === "checkin"
                                 ? (text) => submitCheckin(baseRequest, text)
